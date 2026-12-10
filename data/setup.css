@@ -1,0 +1,366 @@
+/* ==========================================================================
+   Wi-Fi Setup page - setup.css
+   Obsidian Telemetry dark style (matches the dashboard)
+   Zero external dependencies - offline LittleFS ready
+   ========================================================================== */
+
+:root {
+  --bg-dark: #0a0e18;
+  --bg-card: #0f131d;
+  --bg-subtle: #171b26;
+
+  --text-main: #f1f5f9;
+  --text-bright: #ffffff;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  --border-line: #232836;
+  --border-strong: #2e3649;
+
+  --accent-cyan: #38bdf8;
+  --accent-cyan-glow: rgba(56, 189, 248, 0.25);
+
+  --ok: #10b981;
+  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(16, 185, 129, 0.3);
+  --warn: #f59e0b;
+  --bad: #f43f5e;
+  --bad-bg: rgba(244, 63, 94, 0.1);
+  --bad-border: rgba(244, 63, 94, 0.4);
+
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body.setup-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+    Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  background: var(--bg-dark);
+  color: var(--text-main);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.hidden { display: none !important; }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--text-muted); }
+.small { font-size: 13px; }
+
+/* ---------- Header (smaller and higher) ---------- */
+.header {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-line);
+}
+
+.header-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--text-bright);
+}
+
+.header p {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-bright);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-line);
+  border-radius: 9999px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+.dot.ok, .dot.online, .dot.connected { background: var(--ok); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+.dot.warn, .dot.checking { background: var(--warn); }
+.dot.bad, .dot.error, .dot.offline { background: var(--bad); }
+
+/* ---------- Layout (smaller cards) ---------- */
+.container {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 18px 20px 28px;
+}
+
+.grid.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.card {
+  min-width: 0;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.card h2 {
+  margin-bottom: 14px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+/* ---------- Scan ---------- */
+.scan { margin-bottom: 12px; }
+
+.scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.scan-head strong { font-size: 14px; color: var(--text-bright); }
+
+.link {
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.link:hover { border-color: var(--accent-cyan); background: #1c2230; }
+.link:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.link:disabled { opacity: 0.5; cursor: default; }
+
+/* Box around the list. The placeholder text gets even padding on all sides. */
+.networks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+.networks > p {
+  padding: 14px 16px;
+  line-height: 1.4;
+}
+
+/* Rows that setup.js adds after a scan (any tag or class name) */
+.networks > :not(p) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-main);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-line);
+  cursor: pointer;
+}
+
+.networks > :not(p):last-child { border-bottom: 0; }
+.networks > :not(p):hover { background: var(--bg-subtle); }
+
+/* ---------- Message box ---------- */
+.alert {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  font-size: 14px;
+  color: var(--text-main);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.alert.error, .alert.bad, .alert.danger {
+  color: #fb7185;
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+}
+
+.alert.ok, .alert.success {
+  color: #34d399;
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+}
+
+/* ---------- Form ---------- */
+label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-main);
+  background: var(--bg-dark);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input::placeholder { color: var(--text-dim); }
+
+input:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px var(--accent-cyan-glow);
+}
+
+.pw { display: flex; align-items: stretch; }
+
+.pw input {
+  flex: 1;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.pw .link {
+  padding: 0 14px;
+  border-left: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.hint {
+  margin: 8px 0 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.btn {
+  padding: 9px 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.btn:hover { border-color: var(--accent-cyan); }
+.btn:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+
+.btn.primary {
+  color: #fff;
+  background: #1b7fa8;
+  border-color: #1b7fa8;
+}
+
+.btn.primary:hover { background: #2392c0; border-color: #2392c0; }
+
+/* ---------- Status rows ---------- */
+.rows { display: flex; flex-direction: column; }
+
+.rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-line);
+}
+
+.rows > div:last-child { border-bottom: 0; }
+
+.rows dt { font-size: 14px; color: var(--text-muted); }
+
+.rows dd {
+  font-size: 14px;
+  color: var(--text-bright);
+  text-align: right;
+  word-break: break-word;
+}
+
+/* ---------- Footer ---------- */
+.footer { border-top: 1px solid var(--border-line); }
+
+.footer-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .grid.two { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .header-inner { padding: 10px 16px; }
+  .header h1 { font-size: 19px; }
+  .container { padding: 14px 16px 24px; }
+  .card { padding: 16px; }
+  input { font-size: 16px; } /* stops iOS zooming into the field */
+  .actions .btn { flex: 1; }
+  
+}
