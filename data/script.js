@@ -420,7 +420,8 @@ function setupRouter() {
     "dashboard": "view-dashboard",
     "sensors": "view-sensors",
     "live-monitoring": "view-live",
-    "alert-history": "view-alerts"
+    "alert-history": "view-alerts",
+    "config": "view-config"
   };
 
   const views = document.querySelectorAll(".view");

@@ -1,0 +1,329 @@
+/* ==========================================================================
+   config.css - "Configure" view (profile + emergency contact + Wi-Fi)
+   Scoped to #view-config / body.route-config. Obsidian palette.
+   ========================================================================== */
+#view-config {
+  --c-card: #0f131d;
+  --c-sub: #171b26;
+  --c-line: #232836;
+  --c-line2: #2e3649;
+  --c-text: #f1f5f9;
+  --c-bright: #ffffff;
+  --c-muted: #94a3b8;
+  --c-accent: #38bdf8;
+  --c-accent-soft: rgba(56, 189, 248, 0.75);
+  --c-glow: rgba(56, 189, 248, 0.18);
+  --c-ok: #10b981;
+  --c-bad: #f43f5e;
+
+  /* Centred column like the mock-up.
+     width:100% matters: auto margins inside a flex parent would otherwise
+     shrink this section to its content width. */
+  width: 100%;
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+  min-width: 0;
+
+  /* Lets the layout react to the space left NEXT TO the sidebar,
+     not to the full window width. */
+  container-type: inline-size;
+  container-name: cfg;
+}
+
+#view-config [hidden],
+#sbWifi[hidden] { display: none !important; }
+
+#view-config .mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* ---------- Sidebar order ----------
+   Alert History, Dashboard, Live Monitoring, Sensors (+ readouts), Configure.
+   The DOM already has this order; explicit order values keep it if the
+   drawer is a flex column. Ignored if the nav is a normal block. */
+.sidebar-nav > .drawer-head { order: -1; }
+.sidebar-nav > .nav-category { order: 0; }
+.sidebar-nav > a[href="#alert-history"]   { order: 1; }
+.sidebar-nav > a[href="#dashboard"]       { order: 2; }
+.sidebar-nav > a[href="#live-monitoring"] { order: 3; }
+.sidebar-nav > a[href="#sensors"]         { order: 4; }
+.sidebar-nav > .sub-nav-items             { order: 5; }
+.sidebar-nav > a[href="#config"]          { order: 6; margin-top: 12px; }
+
+/* ---------- Page chrome while the Configure view is open ---------- */
+body.route-config #emergencyBanner,
+body.route-config .hardware-strip { display: none !important; }
+
+body.route-config .topbar-right > :not(.cfg-topbar-title) { display: none !important; }
+
+.cfg-topbar-title { display: none; }
+body.route-config .cfg-topbar-title {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #94a3b8;
+}
+
+/* ---------- Layout ---------- */
+.cfg-stack { display: flex; flex-direction: column; gap: 20px; }
+.cfg-form  { display: flex; flex-direction: column; gap: 20px; }
+.cfg-wifi  { display: flex; flex-direction: column; gap: 20px; }
+#view-config.is-setup .cfg-wifi { order: -1; }     /* first boot: Wi-Fi first */
+
+.cfg-card {
+  background: var(--c-card);
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+.cfg-card-head {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--c-line);
+}
+.cfg-card-head h3 { font-size: 14px; font-weight: 700; color: var(--c-bright); }
+.cfg-card-head p  { margin-top: 2px; font-size: 11px; color: var(--c-accent-soft); }
+
+.cfg-section-title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+.cfg-section-title h3 { font-size: 16px; font-weight: 700; color: var(--c-bright); }
+.cfg-section-title p  { font-size: 12px; color: var(--c-muted); }
+
+.cfg-fields { display: grid; gap: 16px 20px; grid-template-columns: 1fr; }
+@container cfg (min-width: 540px) {
+  .cfg-fields { grid-template-columns: 1fr 1fr; }
+}
+@supports not (container-type: inline-size) {
+  @media (min-width: 900px) { .cfg-fields { grid-template-columns: 1fr 1fr; } }
+}
+.cfg-fields.one { grid-template-columns: 1fr !important; }
+.cfg-field { min-width: 0; }
+
+/* ---------- Form controls ---------- */
+.cfg-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+.cfg-label .req { color: var(--c-bad); }
+.cfg-label .opt { margin-left: 4px; font-size: 10px; font-weight: 400; color: var(--c-muted); }
+
+.cfg-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line2);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;                /* prevents iOS zoom-on-focus */
+  background: #0a0e18;
+  color: var(--c-bright);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cfg-input::placeholder { color: #4a5568; }
+.cfg-input:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-glow);
+}
+.cfg-input[aria-invalid="true"] {
+  border-color: var(--c-bad);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15);
+}
+
+.cfg-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+}
+.cfg-select option { background: #0a0e18; color: #fff; }
+
+.cfg-pw { position: relative; }
+.cfg-pw .cfg-input { padding-right: 64px; }
+.cfg-pw .cfg-link {
+  position: absolute;
+  padding: 8px;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+}
+
+.cfg-hint  { margin-top: 6px; font-size: 11px; color: var(--c-muted); }
+.cfg-hint em { font-style: normal; color: var(--c-accent); }
+.cfg-hint.center { text-align: center; padding: 8px 0; margin: 0; font-size: 12px; }
+.cfg-error { margin-top: 6px; font-size: 12px; color: #fb7185; }
+
+.cfg-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--c-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cfg-link:hover { text-decoration: underline; }
+
+/* ---------- Buttons ---------- */
+.cfg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.cfg-action-buttons { display: flex; gap: 10px; }
+.cfg-note { margin-right: auto; font-size: 13px; font-weight: 500; color: var(--c-muted); }
+.cfg-note.success { color: #34d399; }
+.cfg-note.error   { color: #fb7185; }
+.cfg-note.info    { color: var(--c-accent); }
+
+.cfg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border: 1px solid var(--c-line2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-bright);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cfg-btn:hover { background: var(--c-sub); border-color: #3b4356; }
+.cfg-btn.primary {
+  background: #0ea5e9;
+  border-color: #0ea5e9;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(14, 165, 233, 0.25);
+}
+.cfg-btn.primary:hover { background: #38bdf8; border-color: #38bdf8; }
+.cfg-btn.danger { color: #fb7185; border-color: rgba(244, 63, 94, 0.4); }
+.cfg-btn.danger:hover { background: rgba(244, 63, 94, 0.12); border-color: var(--c-bad); }
+.cfg-btn.block { display: flex; width: 100%; margin-top: 18px; }
+.cfg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Wi-Fi scanner ---------- */
+.cfg-scan {
+  padding: 12px;
+  background: var(--c-sub);
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+}
+.cfg-scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.cfg-networks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-height: 220px; overflow-y: auto; }
+.cfg-net {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--c-line2);
+  border-radius: 8px;
+  background: var(--c-card);
+  color: var(--c-bright);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cfg-net:hover { background: var(--c-sub); border-color: var(--c-accent); }
+.cfg-net > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfg-net-meta { flex: none; color: var(--c-muted); font-size: 12px; white-space: nowrap; }
+
+/* ---------- Messages + rows ---------- */
+.cfg-alert {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  word-break: break-word;
+}
+.cfg-alert.info    { background: rgba(56, 189, 248, 0.1);  color: #38bdf8; border-color: rgba(56, 189, 248, 0.25); }
+.cfg-alert.success { background: rgba(16, 185, 129, 0.12); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+.cfg-alert.error   { background: rgba(244, 63, 94, 0.12);  color: #fb7185; border-color: rgba(244, 63, 94, 0.3); }
+
+.cfg-text { color: var(--c-text); }
+
+.cfg-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--c-line);
+  font-size: 13px;
+}
+.cfg-row:last-child { border-bottom: 0; }
+.cfg-row > span:first-child { color: var(--c-muted); }
+.cfg-row > span:last-child  { color: var(--c-bright); font-weight: 600; text-align: right; word-break: break-all; }
+
+/* ---------- Responsive ---------- */
+.cfg-btn { min-height: 40px; }
+.cfg-section-title { flex-wrap: wrap; }
+.cfg-card-head p, .cfg-section-title p { overflow-wrap: anywhere; }
+
+/* Narrow content area (phones, or a desktop window with the sidebar open) */
+@container cfg (max-width: 520px) {
+  .cfg-card { padding: 16px; }
+  .cfg-card-head { margin-bottom: 14px; }
+  .cfg-actions { flex-direction: column-reverse; align-items: stretch; }
+  .cfg-action-buttons { width: 100%; }
+  .cfg-action-buttons .cfg-btn { flex: 1; min-width: 0; width: auto; min-height: 44px; }
+  .cfg-note { margin-right: 0; text-align: center; }
+  .cfg-row { flex-direction: column; gap: 2px; }
+  .cfg-row > span:last-child { text-align: left; }
+}
+@container cfg (max-width: 360px) {
+  .cfg-card { padding: 14px; }
+  .cfg-card-head h3 { font-size: 13px; }
+}
+
+/* Browsers without container queries: same idea keyed to the viewport */
+@supports not (container-type: inline-size) {
+  @media (max-width: 520px) {
+    .cfg-card { padding: 16px; }
+    .cfg-actions { flex-direction: column-reverse; align-items: stretch; }
+    .cfg-action-buttons { width: 100%; }
+    .cfg-action-buttons .cfg-btn { flex: 1; min-width: 0; width: auto; min-height: 44px; }
+    .cfg-note { margin-right: 0; text-align: center; }
+  }
+}
+
+/* Topbar: drop the "Node Configuration" label when space is tight */
+@media (max-width: 560px) {
+  body.route-config .cfg-topbar-title { display: none; }
+}

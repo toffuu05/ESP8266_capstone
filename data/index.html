@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ESP8266 Fire & Gas Dashboard</title>
     <link rel="stylesheet" href="indexstyle.css" />
+    <link rel="stylesheet" href="config.css" />
   </head>
 
   <body class="telemetry-body">
@@ -42,6 +43,11 @@
 
           <div class="nav-category">TELEMETRY SYSTEMS</div>
 
+          <a href="#alert-history" class="nav-item" title="Alert History">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="nav-label">Alert History</span>
+            <span class="badge warn" id="sbAlertCount">3 ACT</span>
+          </a>
+
           <a href="#dashboard" class="nav-item active" title="Dashboard">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span class="nav-label">Dashboard</span>
             <span class="badge ok">SYS OK</span>
@@ -73,15 +79,10 @@
             </div>
           </div>
 
-          <a href="#alert-history" class="nav-item" title="Alert History">
-            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="nav-label">Alert History</span>
-            <span class="badge warn" id="sbAlertCount">3 ACT</span>
-          </a>
-
-          <div class="nav-category">DEVICE HARDWARE</div>
-          <a href="/setup.html" class="nav-item" title="cofigure_wifi">
+          <a href="#config" class="nav-item" title="Configure">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
             <span class="nav-label">Configure</span>
+            <span class="badge muted" id="sbWifi" hidden>WIFI</span>
           </a>
         </nav>
 
@@ -134,6 +135,7 @@
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
               <span class="btn-label">Siren Toggle</span>
             </button>
+            <span class="cfg-topbar-title">Node Configuration</span>
           </div>
         </header>
 
@@ -627,11 +629,167 @@
               </table>
             </div>
           </section>
+          <!-- ============ VIEW: CONFIGURE ============ -->
+          <section class="section-container view" id="view-config" data-view="config">
+            <div class="section-header">
+              <div class="section-title">
+                <h2>Configure</h2>
+                <p class="chart-subtitle">Manage your personal information and emergency contact details.</p>
+              </div>
+            </div>
+
+            <div class="cfg-stack">
+
+              <!-- ===== Profile + emergency contact ===== -->
+              <form class="cfg-form" id="profileForm" novalidate autocomplete="off">
+                <div class="cfg-card">
+                  <div class="cfg-card-head">
+                    <h3>User Information</h3>
+                    <p>Primary account holder details for system identification.</p>
+                  </div>
+                  <div class="cfg-fields">
+                    <div class="cfg-field">
+                      <label class="cfg-label" for="pfName">Full Name <span class="req">*</span></label>
+                      <input class="cfg-input" id="pfName" type="text" maxlength="60" autocomplete="name"
+                             placeholder="Juan Dela Cruz" />
+                      <p class="cfg-error" id="pfNameErr" hidden></p>
+                    </div>
+                    <div class="cfg-field">
+                      <label class="cfg-label" for="pfPhone">Mobile Number <span class="req">*</span></label>
+                      <input class="cfg-input mono" id="pfPhone" type="tel" inputmode="tel" maxlength="20"
+                             autocomplete="tel" placeholder="+63 917 123 4567" />
+                      <p class="cfg-hint">Supports <em>Philippine</em> (09XX) and <em>international</em> (+63) formats</p>
+                      <p class="cfg-error" id="pfPhoneErr" hidden></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="cfg-card">
+                  <div class="cfg-card-head">
+                    <h3>Emergency Contact Information</h3>
+                    <p>Designated person to be reached during critical hazard events.</p>
+                  </div>
+                  <div class="cfg-fields">
+                    <div class="cfg-field">
+                      <label class="cfg-label" for="pfEcName">Emergency Contact Name <span class="req">*</span></label>
+                      <input class="cfg-input" id="pfEcName" type="text" maxlength="60" autocomplete="off"
+                             placeholder="Maria Dela Cruz" />
+                      <p class="cfg-error" id="pfEcNameErr" hidden></p>
+                    </div>
+                    <div class="cfg-field">
+                      <label class="cfg-label" for="pfEcPhone">Emergency Contact Mobile Number <span class="req">*</span></label>
+                      <input class="cfg-input mono" id="pfEcPhone" type="tel" inputmode="tel" maxlength="20"
+                             autocomplete="off" placeholder="+63 918 765 4321" />
+                      <p class="cfg-error" id="pfEcPhoneErr" hidden></p>
+                    </div>
+                    <div class="cfg-field">
+                      <label class="cfg-label" for="pfEcRel">Relationship <span class="opt">(Optional)</span></label>
+                      <select class="cfg-input cfg-select" id="pfEcRel">
+                        <option value="">Select relationship (Optional)</option>
+                        <option>Spouse / Partner</option>
+                        <option>Parent</option>
+                        <option>Child</option>
+                        <option>Sibling</option>
+                        <option>Relative</option>
+                        <option>Friend</option>
+                        <option>Neighbor</option>
+                        <option>Colleague</option>
+                        <option>Other</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="cfg-actions">
+                  <span class="cfg-note" id="pfNote" role="status" aria-live="polite"></span>
+                  <div class="cfg-action-buttons">
+                    <button type="button" class="cfg-btn" id="pfReset">Reset Changes</button>
+                    <button type="submit" class="cfg-btn primary" id="pfSave">Save Changes</button>
+                  </div>
+                </div>
+              </form>
+
+              <!-- ===== Wi-Fi network ===== -->
+              <div class="cfg-wifi">
+                <div class="cfg-section-title">
+                  <div>
+                    <h3>Wi-Fi Network</h3>
+                    <p>Connect the device to your home network.</p>
+                  </div>
+                  <span class="status-chip warn" id="cfgModeChip">CHECKING</span>
+                </div>
+
+                <!-- Setup form: only while the device is in setup (SoftAP) mode -->
+                <div class="cfg-card" id="cfgSetupCard" hidden>
+                  <div class="cfg-card-head">
+                    <h3>Join a network</h3>
+                    <p>Setup mode &bull; 192.168.4.1</p>
+                  </div>
+                  <div class="cfg-scan">
+                    <div class="cfg-scan-head">
+                      <span>Available networks</span>
+                      <button type="button" class="cfg-link" id="cfgRescan">Rescan</button>
+                    </div>
+                    <div class="cfg-networks" id="cfgList"></div>
+                  </div>
+                  <div class="cfg-fields one" style="margin-top:16px">
+                    <div class="cfg-field">
+                      <label class="cfg-label" for="cfgSsid">Network name (SSID)</label>
+                      <input class="cfg-input" type="text" id="cfgSsid" maxlength="32" autocapitalize="none"
+                             autocorrect="off" autocomplete="off" placeholder="Select above, or type a hidden network" />
+                    </div>
+                    <div class="cfg-field">
+                      <label class="cfg-label" for="cfgPass">Password</label>
+                      <div class="cfg-pw">
+                        <input class="cfg-input" type="password" id="cfgPass" maxlength="63" autocomplete="off" />
+                        <button type="button" class="cfg-link" id="cfgShow">Show</button>
+                      </div>
+                      <p class="cfg-hint">Leave empty for open networks. WPA2 passwords are 8-63 characters.</p>
+                    </div>
+                  </div>
+                  <button type="button" class="cfg-btn primary block" id="cfgGo">Connect</button>
+                  <div class="cfg-alert info" id="cfgMsg" hidden></div>
+                </div>
+
+                <!-- Managed card: once the device is on your network -->
+                <div class="cfg-card" id="cfgManagedCard" hidden>
+                  <div class="cfg-card-head">
+                    <h3>Network</h3>
+                    <p>Station mode</p>
+                  </div>
+                  <p class="cfg-text" id="cfgManagedText">Reading device status&hellip;</p>
+                  <p class="cfg-hint">Forgetting clears the saved network and restarts the device in setup mode.</p>
+                  <button type="button" class="cfg-btn danger block" id="cfgForget">Forget Wi-Fi &amp; restart in setup mode</button>
+                  <div class="cfg-alert success" id="cfgForgetMsg" hidden></div>
+                </div>
+
+                <!-- Live connection details -->
+                <div class="cfg-card">
+                  <div class="cfg-card-head">
+                    <h3>Connection details</h3>
+                    <p>Live status reported by the device.</p>
+                  </div>
+                  <div class="cfg-rows">
+                    <div class="cfg-row"><span>Mode</span><span class="mono" id="cfgMode">&mdash;</span></div>
+                    <div class="cfg-row"><span>Network</span><span class="mono" id="cfgSsidNow">&mdash;</span></div>
+                    <div class="cfg-row"><span>IP Address</span><span class="mono" id="cfgIp">&mdash;</span></div>
+                    <div class="cfg-row"><span>Signal</span><span class="mono" id="cfgRssi">&mdash;</span></div>
+                    <div class="cfg-row"><span>Saved Network</span><span class="mono" id="cfgSaved">&mdash;</span></div>
+                    <div class="cfg-row"><span>MAC</span><span class="mono" id="cfgMac">&mdash;</span></div>
+                    <div class="cfg-row"><span>Free Heap</span><span class="mono" id="cfgHeap">&mdash;</span></div>
+                    <div class="cfg-row"><span>Uptime</span><span class="mono" id="cfgUptime">&mdash;</span></div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </section>
         </main>
       </div>
     </div>
 
     <script src="telemetry.js"></script>
     <script src="script.js"></script>
+    <script src="config.js"></script>
   </body>
 </html>
