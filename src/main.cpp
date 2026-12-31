@@ -1,4 +1,3 @@
-
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
@@ -89,6 +88,10 @@ void readAnalogSensor() {
   }
 }
 
+// Returns the RAW ADC count only (0-1023).
+// A raw count is not a gas concentration, so no percentage or PPM is
+// reported here. Convert to PPM on the dashboard only after calibrating
+// each sensor (R0 in clean air plus the datasheet curve).
 void handleSensor() {
   readAnalogSensor();
 
@@ -96,9 +99,7 @@ void handleSensor() {
   json += "\"sensor\":\"A0\",";
   json += "\"value\":" + String(sensorValue) + ",";
   json += "\"min\":0,";
-  json += "\"max\":1023,";
-  json += "\"percentage\":" +
-          String((sensorValue / 1023.0) * 100.0, 1);
+  json += "\"max\":1023";
   json += "}";
 
   sendJson(200, json);
@@ -274,6 +275,11 @@ void handleConnect() {
   sendReply(200, true, "Connecting to Wi-Fi...");
 }
 
+// Browsers ask for this automatically; answer quietly instead of a 404
+void handleFavicon() {
+  server.send(204);
+}
+
 void handleNotFound() {
   server.send(404, "text/plain", "404: " + server.uri());
 }
@@ -282,9 +288,41 @@ void handleNotFound() {
 // FILESYSTEM
 // ============================================================
 
+// Prints every file stored in LittleFS. If setup.html is missing from this
+// list, the data/ folder was not uploaded (run "Upload Filesystem Image").
+void listFiles() {
+  Serial.println("Files in LittleFS:");
+
+  Dir dir = LittleFS.openDir("/");
+  int count = 0;
+
+  while (dir.next()) {
+    Serial.printf("  %s (%u bytes)\n",
+                  dir.fileName().c_str(),
+                  (unsigned)dir.fileSize());
+    count++;
+  }
+
+  if (count == 0) {
+    Serial.println("  (empty) Upload the data/ folder with Upload Filesystem Image.");
+  }
+
+  const char* required[] = {
+    "/index.html", "/indexstyle.css", "/script.js", "/telemetry.js",
+    "/setup.html", "/setup.css", "/setup.js"
+  };
+
+  for (const char* path : required) {
+    if (!LittleFS.exists(path)) {
+      Serial.printf("  MISSING: %s\n", path);
+    }
+  }
+}
+
 void mountFilesystem() {
   if (LittleFS.begin()) {
     Serial.println("LittleFS mounted successfully.");
+    listFiles();
   } else {
     Serial.println("LittleFS mount failed.");
   }
@@ -325,6 +363,8 @@ void startServer() {
   server.on("/api/sensor", HTTP_GET, handleSensor);
 
   server.on("/connect", HTTP_POST, handleConnect);
+
+  server.on("/favicon.ico", HTTP_GET, handleFavicon);
 
   server.serveStatic("/", LittleFS, "/", "no-cache");
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ESP8266 Fire & Gas Multi-Sensor Telemetry - indexstyle.css
+   ESP8266 Fire & Gas Multi-Sensor Telemetry - style.css
    Obsidian Telemetry Dark Industrial System
    Zero external dependencies • Pure CSS • Offline LittleFS ready
    Responsive: desktop (>1280) • laptop (<=1280) • tablet (<=1100)
@@ -580,60 +580,6 @@ a {
 .icon-circle.nh3 { color: #818cf8; background: rgba(129, 140, 248, 0.1); }
 .icon-circle.h2s { color: #10b981; background: rgba(16, 185, 129, 0.1); }
 
-/* Circular gauge */
-.gauge-center {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 6px 0 12px;
-}
-
-.circular-gauge {
-  position: relative;
-  width: 105px;
-  height: 105px;
-}
-
-.gauge-svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.gauge-bg {
-  fill: none;
-  stroke: var(--bg-subtle);
-  stroke-width: 8;
-}
-
-.gauge-bar.flame-bar {
-  fill: none;
-  stroke: var(--status-ok);
-  stroke-width: 8;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.5s ease;
-}
-
-.gauge-val-box {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.gauge-big-val {
-  font-size: 20px;
-  font-weight: 800;
-  font-family: var(--font-mono);
-  color: var(--text-bright);
-}
-
-.gauge-unit { font-size: 9px; color: var(--text-dim); font-weight: 700; }
-.gauge-sub { font-size: 10px; font-weight: 700; color: var(--status-ok); }
-
 /* Big metric */
 .value-hero {
   margin: 6px 0 10px;
@@ -977,27 +923,7 @@ a {
 
   .brand-text h2 { line-height: 1.2; }
 
-  /* Wrap the nav so every item is visible (no clipped/cut-off tabs) */
-  .sidebar-nav {
-    flex: 0 0 auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    overflow: visible;
-    height: auto;
-    padding: 0 12px 12px;
-    gap: 6px;
-  }
-
-  .nav-category,
-  .sub-nav-items,
   .sidebar-hardware { display: none; }
-
-  .nav-item {
-    flex: 0 0 auto;
-    padding: 7px 10px;
-    font-size: 12px;
-    border: 1px solid var(--border-line);
-  }
 
   /* Make sure nothing from the sidebar can sit on top of the top bar */
   .main-wrapper { position: relative; z-index: 0; }
@@ -1047,4 +973,912 @@ a {
   .topbar-left, .topbar-right { width: 100%; }
   .topbar-right .top-btn { flex: 1; justify-content: center; }
   .sensor-card { padding: 14px; }
+}
+
+/* ==========================================================================
+   COLLAPSIBLE NAVIGATION
+   - Desktop (>860px): sidebar shrinks to an icon rail
+   - Mobile  (<=860px): nav list hides behind the ☰ button
+   ========================================================================== */
+.sidebar { transition: width 0.2s ease; }
+.sidebar-nav { overflow-x: hidden; }
+
+.nav-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nav-toggle:hover {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+}
+
+.nav-toggle:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+.nav-icon {
+  width: 20px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.nav-label { min-width: 0; }
+
+/* ----- Desktop: icon rail ----- */
+@media (min-width: 861px) {
+  .app-layout.collapsed { --sidebar-w: 68px; }
+
+  .app-layout.collapsed .brand-block {
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 0;
+  }
+
+  .app-layout.collapsed .brand-text,
+  .app-layout.collapsed .nav-label,
+  .app-layout.collapsed .nav-item .badge,
+  .app-layout.collapsed .live-dot,
+  .app-layout.collapsed .sub-nav-items,
+  .app-layout.collapsed .sidebar-hardware { display: none; }
+
+  .app-layout.collapsed .nav-toggle { margin-left: 0; }
+
+  .app-layout.collapsed .sidebar-nav { padding: 12px 8px; }
+
+  /* Category titles become thin dividers */
+  .app-layout.collapsed .nav-category {
+    font-size: 0;
+    padding: 0;
+    margin: 8px 6px;
+    border-top: 1px solid var(--border-line);
+  }
+
+  .app-layout.collapsed .nav-item {
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  .app-layout.collapsed .nav-icon { font-size: 18px; }
+}
+
+/* ----- Mobile: menu opens/closes under the header ----- */
+@media (max-width: 860px) {
+  .sidebar { transition: none; }
+  .app-layout.collapsed .brand-block { padding-bottom: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .nav-toggle { transition: none; }
+}
+
+/* ==========================================================================
+   LINE ICONS (inline SVG, stroke follows text colour) + BURGER
+   ========================================================================== */
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 0;
+  stroke-width: 1.8;
+  transition: color 0.15s ease;
+}
+
+.nav-item.active .nav-icon { color: var(--accent-cyan); }
+
+.burger { width: 20px; height: 20px; }
+
+.burger line {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease, opacity 0.15s ease;
+}
+
+@media (min-width: 861px) {
+  .app-layout.collapsed .nav-icon { width: 20px; height: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burger line { transition: none; }
+}
+
+/* ==========================================================================
+   EXHAUST FAN BUTTON
+   ========================================================================== */
+.fan-btn.is-auto {
+  color: var(--accent-cyan);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.fan-btn.is-on {
+  color: var(--status-ok);
+  border-color: var(--status-ok-border);
+  background: var(--status-ok-bg);
+}
+
+.fan-btn.is-off {
+  color: var(--status-warn);
+  border-color: var(--status-warn-border);
+  background: var(--status-warn-bg);
+}
+
+.interlock-pill.off {
+  color: var(--status-warn);
+  border-color: var(--status-warn-border);
+}
+
+
+/* ==========================================================================
+   TOP BAR BUTTONS - identical size and structure
+   ========================================================================== */
+.top-btn {
+  width: 140px;
+  min-height: 36px;
+  padding: 0 12px;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.top-btn .btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.top-btn .btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Siren: same shape, "muted" state shown with a solid fill */
+.top-btn.danger.is-active {
+  background: var(--status-danger);
+  border-color: var(--status-danger);
+  color: #fff;
+}
+
+/* One consistent focus style instead of the browser default ring */
+.top-btn:focus { outline: none; }
+.top-btn:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Keep the fan button the same box as its neighbours in every state */
+.fan-btn,
+.fan-btn.is-auto,
+.fan-btn.is-on,
+.fan-btn.is-off { border-width: 1px; }
+
+/* Phones: buttons share the row evenly */
+@media (max-width: 520px) {
+  .topbar-right .top-btn {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 0 8px;
+  }
+}
+
+/* ==========================================================================
+   MOBILE: NAV SLIDES IN FROM THE RIGHT (off-canvas drawer)
+   ========================================================================== */
+.drawer-head { display: none; }
+.nav-backdrop { display: none; }
+
+@media (max-width: 860px) {
+  body.nav-open { overflow: hidden; }
+
+  /* Header stays reachable while scrolling */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    overflow: visible;
+  }
+
+  .brand-block { padding: 12px 16px; min-height: 60px; }
+
+  /* Dim layer behind the drawer */
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgba(4, 7, 14, 0.62);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  /* The drawer itself */
+  .sidebar-nav {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: min(300px, 86vw);
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg-card);
+    border-left: 1px solid var(--border-line);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
+    transform: translateX(105%);
+    visibility: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1),
+                visibility 0s linear 0.28s;
+  }
+
+  .app-layout:not(.collapsed) .nav-backdrop {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease, visibility 0s;
+  }
+
+  .app-layout:not(.collapsed) .sidebar-nav {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1), visibility 0s;
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border-line);
+  }
+
+  .drawer-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+  }
+
+  .nav-category { display: block; }
+  .sub-nav-items { display: flex; }
+
+  .nav-item {
+    width: 100%;
+    flex: none;
+    padding: 12px;
+    font-size: 14px;
+    border: 1px solid var(--border-line);
+  }
+
+  .nav-item .badge,
+  .live-dot { margin-left: auto; }
+}
+
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+  .sidebar-nav, .nav-backdrop { transition: none; }
+}
+
+/* ==========================================================================
+   TABBED VIEWS (Dashboard / Sensors / Live Monitoring)
+   ========================================================================== */
+.view { display: none; }
+
+.view.active {
+  display: flex;
+  animation: view-in 0.2s ease;
+}
+
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Dashboard summary tiles */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.summary-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.summary-tile:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.summary-tile.warn {
+  background: var(--bg-card-highlight);
+  border-color: rgba(245, 158, 11, 0.4);
+  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.1);
+}
+
+.tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tile-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.tile-value { display: flex; align-items: baseline; gap: 5px; }
+
+.tile-value .number {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-bright);
+}
+
+.tile-value .unit {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tile-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+@media (max-width: 1280px) { .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px)  { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px)  { .summary-grid { grid-template-columns: 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.active { animation: none; }
+  .summary-tile { transition: none; }
+}
+
+/* ==========================================================================
+   LAYOUT FIXES (from device testing)
+   ========================================================================== */
+
+/* Sensor cards need ~300px to avoid wrapped titles: 5 columns only on very wide screens */
+@media (max-width: 1700px) { .sensor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px)  { .sensor-grid { grid-template-columns: 1fr; } }
+
+/* Dashboard tiles: keep values on the same line even when a name wraps */
+.tile-top { align-items: flex-start; min-height: 36px; }
+.tile-name { line-height: 1.3; }
+
+/* Breathing room above the second nav group title */
+.nav-item + .nav-category { margin-top: 10px; }
+
+/* Phones: three buttons share one row, so drop the icons to keep full labels */
+@media (max-width: 520px) {
+  .top-btn .btn-icon { display: none; }
+}
+
+/* ==========================================================================
+   LIVE STATUS STATES (driven by the sensor readings)
+   ========================================================================== */
+.status-summary.warn { color: var(--status-warn); }
+.status-summary.danger { color: var(--status-danger); }
+
+.summary-tile.danger {
+  background: var(--bg-card-highlight);
+  border-color: var(--status-danger-border);
+  box-shadow: 0 4px 20px rgba(244, 63, 94, 0.12);
+}
+
+/* ==========================================================================
+   DASHBOARD + SENSOR GRIDS
+   Container queries use the real width of the content area (so they also
+   respond when the sidebar is collapsed). Rows always fill the full width:
+   5 across, 3 + 2, 2 + 2 + 1, or a single column.
+   ========================================================================== */
+.view { container-type: inline-size; container-name: view; }
+
+.sensor-grid,
+.summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* --- Dashboard tiles: larger and easier to read --- */
+.summary-tile {
+  min-width: 0;
+  min-height: 176px;
+  padding: 20px;
+  gap: 12px;
+}
+
+.tile-top { min-height: 0; }
+.tile-name { font-size: 15px; }
+.tile-value .number { font-size: 44px; }
+.tile-value .unit { font-size: 14px; }
+
+.tile-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-line);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.tile-line b {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--text-bright);
+}
+
+.tile-sub { font-size: 11px; }
+
+/* --- Sensor cards --- */
+.sensor-card { min-width: 0; padding: 20px; }
+
+.reading-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.reading-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+.rl-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.rl-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-mono);
+}
+
+.rl-value .number {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-bright);
+}
+
+.reading-line.main .rl-value .number { font-size: 34px; }
+.rl-value .number.na { color: var(--text-dim); font-size: 18px; }
+.rl-value .unit { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+
+.reading-note {
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+/* --- Column layout by available width (6-column grid, spans fill each row) --- */
+@container view (min-width: 480px) {
+  .summary-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .summary-grid > .summary-tile { grid-column: span 3; }
+  .summary-grid > .summary-tile:last-child { grid-column: span 6; }
+}
+
+@container view (min-width: 560px) {
+  .sensor-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .sensor-grid > .sensor-card { grid-column: span 3; }
+  .sensor-grid > .sensor-card:last-child { grid-column: span 6; }
+}
+
+@container view (min-width: 760px) {
+  .summary-grid > .summary-tile { grid-column: span 2; }
+  .summary-grid > .summary-tile:nth-child(n + 4) { grid-column: span 3; }
+}
+
+@container view (min-width: 840px) {
+  .sensor-grid > .sensor-card { grid-column: span 2; }
+  .sensor-grid > .sensor-card:nth-child(n + 4) { grid-column: span 3; }
+}
+
+@container view (min-width: 1400px) {
+  .sensor-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sensor-grid > .sensor-card,
+  .sensor-grid > .sensor-card:nth-child(n + 4),
+  .sensor-grid > .sensor-card:last-child { grid-column: auto; }
+}
+
+@container view (min-width: 1500px) {
+  .summary-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .summary-grid > .summary-tile,
+  .summary-grid > .summary-tile:nth-child(n + 4),
+  .summary-grid > .summary-tile:last-child { grid-column: auto; }
+}
+
+/* ==========================================================================
+   ALERT HISTORY: SEARCH + TABLE
+   ========================================================================== */
+[hidden] { display: none !important; }
+
+.alert-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.search-box {
+  position: relative;
+  flex: 1 1 320px;
+  max-width: 520px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 42px 0 38px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-input::placeholder { color: var(--text-dim); }
+.search-input::-webkit-search-cancel-button { display: none; }
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px var(--accent-cyan-glow);
+}
+
+.search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  background: transparent;
+  border-radius: var(--radius-sm);
+}
+
+.search-clear:hover { color: var(--text-bright); background: var(--bg-subtle); }
+.search-clear:focus-visible { outline: 2px solid var(--accent-cyan); }
+
+.search-count { color: var(--text-dim); white-space: nowrap; }
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg-card);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+}
+
+.alert-table {
+  width: 100%;
+  min-width: 360px;
+  border-collapse: collapse;
+}
+
+.alert-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-dim);
+  background: var(--bg-subtle);
+}
+
+.alert-table th:nth-child(1) { width: 170px; }
+.alert-table th:nth-child(3) { width: 130px; }
+
+.alert-table td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  border-top: 1px solid var(--border-line);
+}
+
+.alert-table tbody tr:hover td { background: var(--bg-subtle); }
+
+.t-time { display: block; font-size: 13px; color: var(--text-bright); }
+.t-date { display: block; margin-top: 2px; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+.cell-sensor strong { display: block; font-size: 13px; color: var(--text-bright); }
+.cell-detail { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); }
+
+.empty-row td {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty-row .link-btn { display: inline; margin-left: 6px; font-size: 12px; }
+
+@media (max-width: 520px) {
+  .search-input { font-size: 16px; } /* stops iOS zooming into the field */
+  .search-box { max-width: none; }
+  .alert-table th, .alert-table td { padding: 12px; }
+  .alert-table th:nth-child(1) { width: 112px; }
+  .alert-table th:nth-child(3) { width: 96px; }
+}
+
+/* ==========================================================================
+   POLISH
+   ========================================================================== */
+/* Spread spare height evenly inside taller-than-needed gas cards */
+.sensor-card .threshold-strip { margin-top: auto; }
+
+.search-count { font-size: 11px; letter-spacing: 0.04em; }
+
+/* ==========================================================================
+   SENSOR COLOURS (same as the chart legend)
+   CO amber - H2 sky blue - NH3 indigo - H2S green
+   Status colours (warning / danger) still override these when a limit is hit.
+   ========================================================================== */
+[data-sensor="co"]  { --accent: #f59e0b; --accent-bg: rgba(245, 158, 11, 0.12); }
+[data-sensor="h2"]  { --accent: #38bdf8; --accent-bg: rgba(56, 189, 248, 0.12); }
+[data-sensor="nh3"] { --accent: #818cf8; --accent-bg: rgba(129, 140, 248, 0.12); }
+[data-sensor="h2s"] { --accent: #10b981; --accent-bg: rgba(16, 185, 129, 0.12); }
+
+/* Slim colour strip across the top of each card and tile */
+.sensor-card[data-sensor],
+.summary-tile[data-sensor] {
+  position: relative;
+  overflow: hidden;
+}
+
+.sensor-card[data-sensor]::before,
+.summary-tile[data-sensor]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--accent);
+}
+
+/* Sensors tab */
+.sensor-card[data-sensor] .icon-circle {
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: var(--accent-bg);
+}
+
+.sensor-card[data-sensor] .reading-line.main .rl-value .number { color: var(--accent); }
+.sensor-card[data-sensor] .th-progress.ok { background: var(--accent); }
+
+/* Dashboard tiles */
+.summary-tile[data-sensor] .tile-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.summary-tile[data-sensor] .tile-name::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.summary-tile[data-sensor] .tile-value .number { color: var(--accent); }
+
+/* ==========================================================================
+   FLAME SENSOR CARD: state-first, binary (NO FIRE / FIRE DETECTED)
+   ========================================================================== */
+.flame-card { transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+
+.flame-card[data-state="tripped"] {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.08), var(--bg-card) 55%);
+  border-color: var(--status-danger-border);
+  box-shadow: 0 4px 22px rgba(244, 63, 94, 0.16);
+}
+
+/* Small icon next to the title follows the state colour */
+.icon-circle.flame-mini {
+  color: var(--status-ok);
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+}
+
+.flame-mini-icon { width: 16px; height: 16px; }
+
+.flame-card[data-state="tripped"] .icon-circle.flame-mini {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+}
+
+/* Hero */
+.flame-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 0 22px;
+  text-align: center;
+}
+
+.flame-hero-icon {
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--status-ok);
+  background: var(--status-ok-bg);
+  border: 1px solid var(--status-ok-border);
+  box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.06);
+}
+
+.flame-hero-icon svg { width: 44px; height: 44px; }
+
+.flame-hero-label {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+  color: var(--text-bright);
+}
+
+.flame-pin-badge { padding: 4px 12px; font-size: 11px; }
+
+/* Show the shield when safe, the flame when triggered */
+.flame-hero-icon .icon-fire { display: none; }
+
+.flame-card[data-state="tripped"] .flame-hero-icon {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  box-shadow: 0 0 0 8px rgba(244, 63, 94, 0.08);
+  animation: flame-alert 1.4s ease-out infinite;
+}
+
+.flame-card[data-state="tripped"] .icon-safe { display: none; }
+.flame-card[data-state="tripped"] .icon-fire { display: block; }
+.flame-card[data-state="tripped"] .flame-hero-label { color: #fb7185; }
+
+@keyframes flame-alert {
+  0%   { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+  100% { box-shadow: 0 0 0 20px rgba(244, 63, 94, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame-card[data-state="tripped"] .flame-hero-icon { animation: none; }
+}
+
+/* Long self-test label may wrap on very small phones */
+.test-pulse-btn { white-space: normal; line-height: 1.3; text-align: center; }
+
+/* ==========================================================================
+   PHONES ONLY (<= 600px)
+   Tablet (601-860px) and desktop keep their existing navigation.
+   - Header row: [hamburger] [logo] [title]
+   - Sidebar slides in from the LEFT with a dimmed overlay
+   - Telemetry Systems order: Alert History, Dashboard, Live Monitoring, Sensors
+   ========================================================================== */
+@media (max-width: 600px) {
+  /* ---- Header: hamburger far left, logo + title right beside it ---- */
+  .brand-block {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  #navToggle {
+    order: -1;
+    margin-left: 0;
+  }
+
+  .brand-text { min-width: 0; }
+  .brand-text h2,
+  .version-tag {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---- Drawer slides in from the left ---- */
+  .sidebar-nav {
+    right: auto;
+    left: 0;
+    width: min(300px, 86vw);
+    max-width: 100%;
+    border-left: 0;
+    border-right: 1px solid var(--border-line);
+    box-shadow: 16px 0 40px rgba(0, 0, 0, 0.55);
+    transform: translateX(-105%);
+  }
+
+  /* ---- Navigation order (visual only; routes and ids are unchanged) ---- */
+  .sidebar-nav .drawer-head { order: 0; }
+  .sidebar-nav .drawer-head + .nav-category { order: 1; }
+  .sidebar-nav .nav-item[href="#alert-history"] { order: 2; }
+  .sidebar-nav .nav-item[href="#dashboard"] { order: 3; }
+  .sidebar-nav .nav-item[href="#live-monitoring"] { order: 4; }
+  .sidebar-nav .nav-item[href="#sensors"],
+  .sidebar-nav .sub-nav-items { order: 5; }
+  .sidebar-nav .nav-item + .nav-category { order: 6; }
+  .sidebar-nav .nav-item[href="/setup.html"] { order: 7; }
 }

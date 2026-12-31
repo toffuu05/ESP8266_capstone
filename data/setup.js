@@ -1,134 +1,268 @@
-const wifiForm = document.getElementById("wifiForm");
-const ssidInput = document.getElementById("ssid");
-const passwordInput = document.getElementById("password");
-const togglePw = document.getElementById("togglePw");
-const scanBtn = document.getElementById("scanBtn");
-const networkList = document.getElementById("networkList");
-const message = document.getElementById("message");
+/* ==========================================================================
+   Wi-Fi Setup page - setup.js
+   Talks to the routes in main.cpp:
+     GET  /api/status   -> { connected, connecting, ssid, staIP, apIP, rssi, error }
+     GET  /api/scan     -> { scanning, networks: [{ ssid, rssi, secure }] }
+     POST /connect      -> form fields: ssid, password -> { success, message }
+   ========================================================================== */
+(() => {
+  "use strict";
 
-function setText(id, value) {
-  const element = document.getElementById(id);
-  if (element) element.textContent = value == null || value === "" ? "-" : value;
-}
+  const API = { status: "/api/status", scan: "/api/scan", connect: "/connect" };
 
-function showMessage(text, type = "") {
-  message.textContent = text;
-  message.className = `alert ${type}`;
-}
+  const $ = id => document.getElementById(id);
+  const el = {
+    pillDot: $("pillDot"),
+    pillText: $("pillText"),
+    scanBtn: $("scanBtn"),
+    list: $("networkList"),
+    message: $("message"),
+    form: $("wifiForm"),
+    ssid: $("ssid"),
+    password: $("password"),
+    togglePw: $("togglePw"),
+    submit: $("submitBtn"),
+    clear: $("clearBtn"),
+    connState: $("connState"),
+    ssidNow: $("ssidNow"),
+    staIP: $("staIP"),
+    rssi: $("rssi"),
+    apIP: $("apIP")
+  };
 
-async function refreshStatus() {
-  try {
-    const response = await fetch("/api/status", { cache: "no-store" });
-    const data = await response.json();
+  let busy = false; // true while scanning or connecting, so polling stays quiet
 
-    setText("connState", data.connected ? "Connected" : (data.connecting ? "Connecting" : "Not connected"));
-    setText("ssidNow", data.ssid);
-    setText("staIP", data.staIP);
-    setText("rssi", data.connected && data.rssi ? `${data.rssi} dBm` : "-");
-    setText("apIP", data.apIP);
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-    const dot = document.getElementById("pillDot");
-    dot.className = `dot ${data.connected ? "ok" : (data.connecting ? "warn" : "danger")}`;
-    setText("pillText", data.connected ? "Connected" : (data.connecting ? "Connecting" : "Setup mode"));
-  } catch (error) {
-    document.getElementById("pillDot").className = "dot danger";
-    setText("pillText", "Unavailable");
+  /* ---------- networking ---------- */
+
+  async function request(url, options = {}, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { cache: "no-store", ...options, signal: controller.signal });
+      let data = null;
+      try { data = await response.json(); } catch (e) { /* not JSON */ }
+      return { ok: response.ok, status: response.status, data };
+    } finally {
+      clearTimeout(timer);
+    }
   }
-}
 
-async function scanNetworks() {
-    
-  scanBtn.disabled = true;
-  scanBtn.textContent = "Scanning...";
+  /* ---------- UI helpers ---------- */
 
-  try {
-    const response = await fetch("/api/scan", { cache: "no-store" });
-    const data = await response.json();
+  function showMessage(text, kind) {
+    el.message.textContent = text;
+    el.message.className = `alert ${kind || ""}`.trim();
+  }
 
-    if (data.scanning) {
-      setTimeout(scanNetworks, 1500);
+  function hideMessage() {
+    el.message.textContent = "";
+    el.message.className = "alert hidden";
+  }
+
+  function setPill(text, state) {
+    el.pillText.textContent = text;
+    el.pillDot.className = `dot ${state}`;
+  }
+
+  function signalText(rssi) {
+    const quality =
+      rssi >= -55 ? "Excellent" :
+      rssi >= -67 ? "Good" :
+      rssi >= -75 ? "Fair" : "Weak";
+    return `${rssi} dBm (${quality})`;
+  }
+
+  function setPlaceholder(text) {
+    el.list.textContent = "";
+    const p = document.createElement("p");
+    p.className = "muted small";
+    p.textContent = text;
+    el.list.appendChild(p);
+  }
+
+  /* ---------- status ---------- */
+
+  function renderStatus(s) {
+    el.connState.textContent = s.connecting ? "Connecting..." : s.connected ? "Connected" : "Not connected";
+    el.ssidNow.textContent = s.connected && s.ssid ? s.ssid : "-";
+    el.staIP.textContent = s.connected && s.staIP ? s.staIP : "-";
+    el.rssi.textContent = s.connected ? signalText(s.rssi) : "-";
+    el.apIP.textContent = s.apIP || "-";
+
+    if (s.connecting) setPill("Connecting...", "warn");
+    else if (s.connected) setPill("Online", "ok");
+    else setPill("Not connected", "bad");
+  }
+
+  async function refreshStatus() {
+    try {
+      const { ok, data } = await request(API.status, {}, 5000);
+      if (!ok || !data) throw new Error("bad status");
+      renderStatus(data);
+      return data;
+    } catch (error) {
+      setPill("Unavailable", "bad");
+      el.connState.textContent = "-";
+      return null;
+    }
+  }
+
+  /* ---------- scan ---------- */
+
+  function renderNetworks(networks) {
+    // One row per name, strongest signal first, hidden (empty) names skipped
+    const best = new Map();
+    networks.forEach(n => {
+      if (!n.ssid) return;
+      if (!best.has(n.ssid) || n.rssi > best.get(n.ssid).rssi) best.set(n.ssid, n);
+    });
+    const rows = Array.from(best.values()).sort((a, b) => b.rssi - a.rssi);
+
+    if (rows.length === 0) {
+      setPlaceholder("No networks found. Try scanning again.");
       return;
     }
 
-    networkList.replaceChildren();
-    if (!data.networks || data.networks.length === 0) {
-      networkList.innerHTML = '<p class="muted small">No networks found.</p>';
-      return;
-    }
+    el.list.textContent = "";
+    rows.forEach(network => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "net";
 
-    data.networks.forEach((network) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "network";
-      button.innerHTML = `<span>${escapeHtml(network.ssid)}</span><span class="mono muted">${network.rssi} dBm</span>`;
-      button.addEventListener("click", () => {
-        ssidInput.value = network.ssid;
-        ssidInput.focus();
+      const name = document.createElement("span");
+      name.className = "net-name";
+      name.textContent = network.ssid; // textContent: network names can contain markup
+
+      const meta = document.createElement("span");
+      meta.className = "net-meta";
+      meta.textContent = `${network.secure ? "Secured" : "Open"} · ${network.rssi} dBm`;
+
+      row.append(name, meta);
+      row.addEventListener("click", () => {
+        el.ssid.value = network.ssid;
+        if (!network.secure) el.password.value = "";
+        (network.secure ? el.password : el.submit).focus();
       });
-      networkList.appendChild(button);
+
+      el.list.appendChild(row);
     });
-  } catch (error) {
-    showMessage("Could not scan for networks.", "error");
-  } finally {
-    scanBtn.disabled = false;
-    scanBtn.textContent = "Scan";
   }
-}
 
-function escapeHtml(value) {
-  const span = document.createElement("span");
-  span.textContent = value;
-  return span.innerHTML;
-}
+  async function scan() {
+    if (busy) return;
+    busy = true;
+    el.scanBtn.disabled = true;
+    el.scanBtn.textContent = "Scanning...";
+    hideMessage();
+    setPlaceholder("Scanning for networks...");
 
-togglePw.addEventListener("click", () => {
-  const showing = passwordInput.type === "text";
-  passwordInput.type = showing ? "password" : "text";
-  togglePw.textContent = showing ? "Show" : "Hide";
-});
-
-scanBtn.addEventListener("click", scanNetworks);
-
-document.getElementById("clearBtn").addEventListener("click", () => {
-  wifiForm.reset();
-  ssidInput.focus();
-  message.className = "alert hidden";
-});
-
-wifiForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  const submitBtn = document.getElementById("submitBtn");
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Connecting...";
-  showMessage("Connecting to Wi-Fi...");
-
-  try {
-    const body = new URLSearchParams({
-      ssid: ssidInput.value,
-      password: passwordInput.value
-    });
-
-    const response = await fetch("/connect", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body
-    });
-    const data = await response.json();
-
-    if (data.ok) {
-      showMessage("Wi-Fi settings saved. The device is reconnecting...", "success");
-      setTimeout(refreshStatus, 3000);
-    } else {
-      showMessage(data.error || "Could not connect.", "error");
+    try {
+      // The first call starts the scan; keep asking until it reports finished
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const { ok, data } = await request(API.scan);
+        if (!ok || !data) throw new Error("scan failed");
+        if (!data.scanning) {
+          renderNetworks(data.networks || []);
+          return;
+        }
+        await sleep(1000);
+      }
+      throw new Error("scan timeout");
+    } catch (error) {
+      setPlaceholder("Press Scan to find networks.");
+      showMessage("Could not scan for networks.", "error");
+    } finally {
+      busy = false;
+      el.scanBtn.disabled = false;
+      el.scanBtn.textContent = "Scan";
     }
-  } catch (error) {
-    showMessage("Could not send Wi-Fi settings.", "error");
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Connect";
   }
-});
 
-refreshStatus();
-setInterval(refreshStatus, 5000);
+  /* ---------- connect ---------- */
+
+  async function connect(event) {
+    event.preventDefault();
+    if (busy) return;
+
+    const ssid = el.ssid.value.trim();
+    const password = el.password.value;
+
+    if (!ssid) return showMessage("Network name is required.", "error");
+    if (password.length > 0 && password.length < 8) {
+      return showMessage("Password must be at least 8 characters.", "error");
+    }
+
+    busy = true;
+    el.submit.disabled = true;
+    el.submit.textContent = "Connecting...";
+    showMessage("Connecting to Wi-Fi...", "");
+
+    try {
+      const { ok, data } = await request(API.connect, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ ssid, password })
+      });
+
+      if (!ok || !data || !data.success) {
+        showMessage((data && data.message) || "Could not start the connection.", "error");
+        return;
+      }
+
+      // The device gives up after 20 s. While it switches channels it may stop
+      // answering for a moment, so failed polls are simply retried.
+      let finalStatus = null;
+      for (let i = 0; i < 30; i++) {
+        await sleep(1000);
+        const status = await refreshStatus();
+        if (status && !status.connecting) { finalStatus = status; break; }
+      }
+
+      if (finalStatus && finalStatus.connected) {
+        showMessage(
+          `Connected to ${finalStatus.ssid}. Device IP: ${finalStatus.staIP}. ` +
+          `Reconnect your phone or PC to that network, then open http://${finalStatus.staIP}/`,
+          "success"
+        );
+      } else if (finalStatus && finalStatus.error) {
+        showMessage(finalStatus.error, "error");
+      } else {
+        showMessage(
+          "No answer from the device. If it connected, it is now on your Wi-Fi: " +
+          "reconnect to that network and check the IP shown in the Serial Monitor.",
+          ""
+        );
+      }
+    } catch (error) {
+      showMessage("Lost contact with the device. Check your connection and try again.", "error");
+    } finally {
+      busy = false;
+      el.submit.disabled = false;
+      el.submit.textContent = "Connect";
+    }
+  }
+
+  /* ---------- wiring ---------- */
+
+  el.scanBtn.addEventListener("click", scan);
+  el.form.addEventListener("submit", connect);
+
+  el.togglePw.addEventListener("click", () => {
+    const show = el.password.type === "password";
+    el.password.type = show ? "text" : "password";
+    el.togglePw.textContent = show ? "Hide" : "Show";
+  });
+
+  el.clear.addEventListener("click", () => {
+    el.form.reset();
+    el.password.type = "password";
+    el.togglePw.textContent = "Show";
+    hideMessage();
+    el.ssid.focus();
+  });
+
+  refreshStatus();
+  setInterval(() => { if (!busy) refreshStatus(); }, 5000);
+})();
