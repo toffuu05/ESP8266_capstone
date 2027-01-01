@@ -6,7 +6,6 @@
 // ============================================================
 // CONFIGURATION
 // ============================================================
-
 namespace cfg {
   const char* AP_SSID = "ESP8266_Setup";
   const char* AP_PASS = "12345678";
@@ -20,7 +19,6 @@ namespace cfg {
 // ============================================================
 // GLOBAL STATE
 // ============================================================
-
 ESP8266WebServer server(80);
 
 namespace conn {
@@ -35,7 +33,6 @@ unsigned long lastSensorRead = 0;
 // ============================================================
 // HELPERS
 // ============================================================
-
 const char* boolStr(bool value) {
   return value ? "true" : "false";
 }
@@ -77,7 +74,6 @@ void sendReply(int code, bool success, const String& message) {
 // ============================================================
 // ANALOG SENSOR
 // ============================================================
-
 void readAnalogSensor() {
   unsigned long now = millis();
 
@@ -108,7 +104,6 @@ void handleSensor() {
 // ============================================================
 // WIFI CONNECTION
 // ============================================================
-
 bool validateCredentials(
   const String& ssid,
   const String& pass,
@@ -165,7 +160,6 @@ void updateConnection() {
 // ============================================================
 // WIFI API
 // ============================================================
-
 String buildStatusJson() {
   bool online = isOnline();
 
@@ -223,7 +217,6 @@ String buildScanJson(int count) {
 // ============================================================
 // ROUTE HANDLERS
 // ============================================================
-
 void handleRoot() {
   server.sendHeader("Cache-Control", "no-store");
 
@@ -331,7 +324,6 @@ void mountFilesystem() {
 // ============================================================
 // WIFI INITIALIZATION
 // ============================================================
-
 void startWiFi() {
   WiFi.mode(WIFI_AP_STA);
 
@@ -352,7 +344,6 @@ void startWiFi() {
 // ============================================================
 // WEB SERVER
 // ============================================================
-
 void startServer() {
   server.on("/", HTTP_GET, handleRoot);
 
@@ -378,7 +369,6 @@ void startServer() {
 // ============================================================
 // SETUP
 // ============================================================
-
 void setup() {
   Serial.begin(115200);
 
@@ -405,7 +395,6 @@ void setup() {
 // ============================================================
 // MAIN LOOP
 // ============================================================
-
 void loop() {
   server.handleClient();
 
